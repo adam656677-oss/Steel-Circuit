@@ -53,11 +53,5 @@ def run():
     return created
 
 
-def bench_parts():
-    """The parts shown on the Garage build bench, in Parts.json order."""
-    data = load_json("Parts", "Parts.json")
-    return [unreal.load_asset(f"{PARTS_FOLDER}/{name}") for name in data.get("bench", [])]
-
-
 if __name__ == "__main__":
     run()

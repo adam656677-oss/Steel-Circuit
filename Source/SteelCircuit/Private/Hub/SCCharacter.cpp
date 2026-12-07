@@ -126,7 +126,16 @@ void ASCCharacter::Interact()
 	{
 		return;
 	}
+	const ASCPlayerController* SCPC = Cast<ASCPlayerController>(GetController());
+	if (SCPC && SCPC->IsBenchOpen())
+	{
+		return;
+	}
 	const FText Message = Station->Use(this);
+	if (Message.IsEmpty())
+	{
+		return;
+	}
 	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
 		if (ASCHUD* HUD = PC->GetHUD<ASCHUD>())

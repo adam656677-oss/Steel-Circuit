@@ -75,6 +75,7 @@ public:
 
 private:
 	void BroadcastBeatChanged();
+	class USCWorkshopSubsystem* GetWorkshop() const;
 
 	UPROPERTY()
 	TArray<FSCStoryBeat> Beats;

@@ -8,6 +8,7 @@
 #include "Engine/GameInstance.h"
 #include "Hub/SCCharacter.h"
 #include "Hub/SCInteractionStation.h"
+#include "Hub/SCPlayerController.h"
 
 #define LOCTEXT_NAMESPACE "SCHUD"
 
@@ -30,6 +31,11 @@ void ASCHUD::DrawHUD()
 {
 	Super::DrawHUD();
 	if (!Canvas)
+	{
+		return;
+	}
+	// A bench screen covers the view; the banner and prompt would only show through it.
+	if (const ASCPlayerController* PC = Cast<ASCPlayerController>(GetOwningPlayerController()); PC && PC->IsBenchOpen())
 	{
 		return;
 	}

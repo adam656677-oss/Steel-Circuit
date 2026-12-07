@@ -33,6 +33,5 @@
     {"asset": "BP_Controller_ClubBoard", "slot": "Controller", "name": "Club Microcontroller", "league": "Both",
      "description": "The club's one good board. Runs Jay's assist code.",
      "mass_kg": 0.3, "power_draw_w": 5}
-  ],
-  "bench": ["BP_Chassis_HornetFrame", "BP_Drive_ScooterWheels", "BP_Weapon_FanSpinner", "BP_Armor_Polycarb", "BP_Power_DrillPack", "BP_Controller_ClubBoard"]
+  ]
 }

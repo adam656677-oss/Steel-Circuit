@@ -2,8 +2,10 @@
 
 #include "Campaign/SCSaveGame.h"
 #include "Core/SCGameSettings.h"
+#include "Engine/GameInstance.h"
 #include "Kismet/GameplayStatics.h"
 #include "SteelCircuit.h"
+#include "Workshop/SCWorkshopSubsystem.h"
 
 void USCCampaignSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -68,6 +70,10 @@ void USCCampaignSubsystem::StartNewCampaign()
 	CurrentIndex = 0;
 	CompletedBeats.Reset();
 	StoryFlags.Reset();
+	if (USCWorkshopSubsystem* Workshop = GetWorkshop())
+	{
+		Workshop->ResetBots();
+	}
 	if (bAutoSave)
 	{
 		SaveCampaign();
@@ -114,8 +120,20 @@ bool USCCampaignSubsystem::LoadCampaign()
 		}
 	}
 
+	if (USCWorkshopSubsystem* Workshop = GetWorkshop())
+	{
+		Workshop->ReadFromSave(*Save);
+	}
+
 	BroadcastBeatChanged();
 	return true;
+}
+
+USCWorkshopSubsystem* USCCampaignSubsystem::GetWorkshop() const
+{
+	// Null in tests (no game instance) and while the game instance is still creating its subsystems.
+	const UGameInstance* GameInstance = Cast<UGameInstance>(GetOuter());
+	return GameInstance ? GameInstance->GetSubsystem<USCWorkshopSubsystem>() : nullptr;
 }
 
 bool USCCampaignSubsystem::SaveCampaign() const
@@ -126,6 +144,10 @@ bool USCCampaignSubsystem::SaveCampaign() const
 	Save->CurrentBeatId = Current ? Current->BeatId : NAME_None;
 	Save->CompletedBeats = CompletedBeats.Array();
 	Save->StoryFlags = StoryFlags.Array();
+	if (const USCWorkshopSubsystem* Workshop = GetWorkshop())
+	{
+		Workshop->WriteToSave(*Save);
+	}
 	return UGameplayStatics::SaveGameToSlot(Save, GetDefault<USCGameSettings>()->CampaignSaveSlot, 0);
 }
 
