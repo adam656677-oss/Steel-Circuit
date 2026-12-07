@@ -44,7 +44,18 @@ Press **Alt+P** (or the green Play button). Controls:
 | Jump | Space | A |
 | Use a station | E | X |
 
-Walk up to a bench until the prompt appears, then press E. The family calendar on the right wall moves the story to the next beat.
+Walk up to a bench until the prompt appears, then press E. The bench screen opens over the garage; **Esc** (gamepad **B**) or the **Done** button closes it and saves. The family calendar on the right wall moves the story to the next beat.
+
+### At the benches
+
+| Bench | Keyboard and mouse | Gamepad |
+|---|---|---|
+| All | Tab / arrows move between buttons, Enter presses, Esc leaves | D-pad or left stick moves, A presses, B leaves |
+| Build | Click a slot, then a part. Paint swatches and shape steppers below the slots | Same, with D-pad and A |
+| Wiring | Click a terminal, then another, to run a wire. Right-click strips a terminal. H hint, Z undo | Stick or D-pad jumps to the nearest terminal in that direction, A connects, X strips, Y hint, LB undo |
+| Coding | Click a palette block to add it under the selected block. Delete removes. **Edit code** to type, then **Apply** | A adds or selects, X deletes, Y runs the test |
+
+While typing in the code view, Esc cancels the edit instead of leaving the bench.
 
 ## Screenshots
 

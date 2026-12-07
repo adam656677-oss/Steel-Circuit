@@ -37,6 +37,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Campaign")
 	FString CampaignSaveSlot = TEXT("Campaign");
 
+	/** Asset names of the parts on Adam's bot at the start of the nights. */
+	UPROPERTY(Config, EditAnywhere, Category = "Workshop")
+	TArray<FName> NightStarterParts;
+
 	virtual FName GetCategoryName() const override { return TEXT("Game"); }
 
 	/** The edition in effect right now (settings value, overridden by the -SchoolEdition switch). */

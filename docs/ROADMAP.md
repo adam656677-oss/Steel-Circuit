@@ -4,7 +4,7 @@ The whole game, built phase by phase. **Each phase ends with a screenshot checkp
 
 Sizes are rough. A phase is one or more pull requests.
 
-## Phase 0: foundation (this pull request)
+## Phase 0: foundation (done)
 
 - Unreal 5.8 C++ project, high-end rendering config (Lumen, Nanite, VSM, TSR, DX12 SM6, ray tracing compiled in).
 - Edition switch (full / School League).
@@ -22,15 +22,25 @@ Sizes are rough. A phase is one or more pull requests.
 4. The driveway looking back into the garage from the street.
 5. The Session Frontend automation tab showing the SteelCircuit tests.
 
-## Phase 1: the three benches
+## Phase 1: the three benches (this pull request)
 
-- Build screen: drag parts into slots, live stat readout, weight class, warnings. Modular kit for School League; freeform cosmetic shaping on a hidden skeleton for Neon League.
-- Wiring canvas: drag wires between terminals, live diagnostics, "Battle" unlocks when ready. Radial snap-to-terminal on gamepad.
-- Coding bench: block editor (events, conditions, actions) with the synced code view and a debug mode.
-- Styled UI in the Forged Voltage look (CommonUI), replacing the Phase 0 text panels.
-- Tutorials D1.1 (garage), D1.3 (wiring with Lucia), D1.4 (coding with Jay).
+- Build screen: pick a slot, then a part; live stat readout against the weight-class limit, amber deltas previewing each part before you fit it, warnings. Modular kit for School League; freeform cosmetic shaping (paint, trim, per-part scale on a hidden skeleton, never read by stats) for Neon League.
+- Wiring canvas: click a terminal, then another, to run a wire; live readings on every card, blocking diagnostics, "Battle ready" when nothing is red. Radial snap-to-terminal on gamepad, undo, and day-track hints that point at the next wire.
+- Coding bench: block palette (events, If / If-otherwise / Repeat, actions), the program as indented blocks, and the same program as Python-style code that can be edited and applied back. Debug Mode: fire an event with chosen sensor readings and see the timeline plus the blocks and lines that ran.
+- Assist-code language and runtime: handlers run side by side, wait() pauses, a step budget stops runaway loops.
+- The workshop: a day bot (Andrew's Hornet) and a night bot (Adam's Hawk), saved with the campaign.
+- Styled UI in the Forged Voltage look, built in Slate. CommonUI and true drag-and-drop are deferred to the Phase 9 polish pass; click-to-place works the same on mouse and gamepad.
+- Tutorials D1.1 (garage, Dad), D1.3 (wiring, Lucia), D1.4 (coding, Jay), with a coach panel that follows your progress and completes the story beat.
+- 11 more automated tests (25 in all).
 
-**Checkpoint 1:** each bench screen on keyboard and on gamepad; a miswired board's diagnostics; a block program.
+**Screenshot checkpoint 1:**
+1. The build bench with a slot selected and the parts list open (the amber deltas showing).
+2. The wiring bench mid-tutorial with Lucia's coach panel, then the same board battle ready.
+3. A miswired board (a wire backwards, or a short) with its red diagnostics.
+4. The coding bench after **Run** in the test panel, with the ran lines lit in green.
+5. The code view in edit mode showing an error message (try deleting a colon and pressing Apply).
+6. Any one bench driven with the gamepad (a photo of the screen is fine).
+7. The Session Frontend automation tab with the SteelCircuit tests.
 
 ## Phase 2: bots that fight
 

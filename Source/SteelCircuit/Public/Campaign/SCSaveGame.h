@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Core/SCGameSettings.h"
 #include "GameFramework/SaveGame.h"
+#include "Workshop/SCWorkshopTypes.h"
 #include "SCSaveGame.generated.h"
 
 /** Campaign progress on disk. Bump Version when fields change and migrate in USCCampaignSubsystem. */
@@ -12,7 +13,8 @@ class STEELCIRCUIT_API USCSaveGame : public USaveGame
 	GENERATED_BODY()
 
 public:
-	static constexpr int32 CurrentVersion = 1;
+	/** 2: the workshop bots (parts, paint, wiring, assist code). */
+	static constexpr int32 CurrentVersion = 2;
 
 	UPROPERTY()
 	int32 Version = CurrentVersion;
@@ -29,4 +31,14 @@ public:
 
 	UPROPERTY()
 	TArray<FName> StoryFlags;
+
+	/** False in version 1 saves, which predate the workshop: the bots then start fresh. */
+	UPROPERTY()
+	bool bHasWorkshop = false;
+
+	UPROPERTY()
+	FSCWorkshopBot DayBot;
+
+	UPROPERTY()
+	FSCWorkshopBot NightBot;
 };

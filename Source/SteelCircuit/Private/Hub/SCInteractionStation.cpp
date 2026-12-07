@@ -1,14 +1,13 @@
 #include "Hub/SCInteractionStation.h"
 
-#include "Bots/SCBotPartDefinition.h"
-#include "Bots/SCBotStatsLibrary.h"
 #include "Campaign/SCCampaignSubsystem.h"
-#include "Circuit/SCCircuitSimulator.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/GameInstance.h"
+#include "Hub/SCCharacter.h"
+#include "Hub/SCPlayerController.h"
 #include "Kismet/GameplayStatics.h"
 
 #define LOCTEXT_NAMESPACE "SCStation"
@@ -59,79 +58,25 @@ FText ASCInteractionStation::Use(ASCCharacter* User)
 	OnUsed.Broadcast(this, User);
 	switch (StationType)
 	{
-	case ESCStationType::BuildBench: return UseBuildBench();
-	case ESCStationType::WiringBench: return UseWiringBench();
+	case ESCStationType::BuildBench: return OpenBench(User, ESCBench::Build);
+	case ESCStationType::WiringBench: return OpenBench(User, ESCBench::Wiring);
+	case ESCStationType::CodingBench: return OpenBench(User, ESCBench::Coding);
 	case ESCStationType::StoryTrigger: return UseStoryTrigger();
 	case ESCStationType::Door: return UseDoor();
-	case ESCStationType::CodingBench: return LOCTEXT("Coding", "Coding bench: the block editor for assist behaviours arrives in Phase 1.");
 	case ESCStationType::RepairBay: return LOCTEXT("Repair", "Repair bay: damage diagnostics arrive with arena combat in Phase 2.");
 	}
 	return FText::GetEmpty();
 }
 
-FText ASCInteractionStation::UseBuildBench() const
+FText ASCInteractionStation::OpenBench(ASCCharacter* User, ESCBench Bench) const
 {
-	FSCBotLoadout Loadout;
-	for (USCBotPartDefinition* Part : BenchParts)
+	ASCPlayerController* PC = User ? Cast<ASCPlayerController>(User->GetController()) : nullptr;
+	if (!PC || !PC->OpenBench(Bench))
 	{
-		if (Part)
-		{
-			Loadout.Parts.Add(Part->Slot, Part);
-		}
+		return LOCTEXT("BenchUnavailable", "This bench can't open right now.");
 	}
-
-	// Stats as wired on the starter board, so the bench shows what the arena will actually feel.
-	const FSCCircuitResult Wiring = USCCircuitSimulator::Simulate(USCCircuitSimulator::MakeStarterBoard());
-	const FSCBotStats Stats = USCBotStatsLibrary::ComputeStats(Loadout, Wiring.DrivePowerFraction, Wiring.WeaponPowerFraction);
-
-	FNumberFormattingOptions OneDp;
-	OneDp.MinimumFractionalDigits = 1;
-	OneDp.MaximumFractionalDigits = 1;
-
-	FText Readout = FText::Format(
-		LOCTEXT("BuildReadout", "BOT ON THE BENCH\nMass {0} kg   ({1})\nTop speed {2} m/s   Launch {3} m/s^2\nPower draw {4} W   Runtime {5} min\nArmor {6}   Weapon damage {7}"),
-		FText::AsNumber(Stats.TotalMassKg, &OneDp),
-		UEnum::GetDisplayValueAsText(Stats.WeightClass),
-		FText::AsNumber(Stats.TopSpeedMps, &OneDp),
-		FText::AsNumber(Stats.AccelerationMps2, &OneDp),
-		FText::AsNumber(FMath::RoundToInt(Stats.PowerDrawWatts)),
-		FText::AsNumber(Stats.RuntimeMinutes, &OneDp),
-		FText::AsNumber(FMath::RoundToInt(Stats.ArmorRating)),
-		FText::AsNumber(Stats.WeaponDamage, &OneDp));
-
-	for (const FText& Warning : Stats.Warnings)
-	{
-		Readout = FText::Format(LOCTEXT("AppendWarning", "{0}\n! {1}"), Readout, Warning);
-	}
-	return Readout;
-}
-
-FText ASCInteractionStation::UseWiringBench() const
-{
-	const FSCCircuitResult Result = USCCircuitSimulator::Simulate(USCCircuitSimulator::MakeStarterBoard());
-
-	FNumberFormattingOptions OneDp;
-	OneDp.MinimumFractionalDigits = 1;
-	OneDp.MaximumFractionalDigits = 1;
-
-	FText Readout = FText::Format(
-		LOCTEXT("WiringReadout", "WIRING BOARD: {0}\nBattery current {1} A   Fuse headroom {2}x\nDrive power {3}%   Weapon power {4}%"),
-		Result.bBattleReady ? LOCTEXT("Ready", "BATTLE READY") : LOCTEXT("NotReady", "NOT READY"),
-		FText::AsNumber(Result.BatteryCurrentAmps, &OneDp),
-		FText::AsNumber(Result.FuseHeadroom, &OneDp),
-		FText::AsNumber(FMath::RoundToInt(Result.DrivePowerFraction * 100.f)),
-		FText::AsNumber(FMath::RoundToInt(Result.WeaponPowerFraction * 100.f)));
-
-	for (const FSCComponentReading& Reading : Result.Readings)
-	{
-		Readout = FText::Format(LOCTEXT("ReadingLine", "{0}\n  {1}: {2} V, {3} A"), Readout,
-			FText::FromName(Reading.Id), FText::AsNumber(Reading.VoltageAcross, &OneDp), FText::AsNumber(Reading.CurrentAmps, &OneDp));
-	}
-	for (const FSCCircuitDiagnostic& Diagnostic : Result.Diagnostics)
-	{
-		Readout = FText::Format(LOCTEXT("AppendDiagnostic", "{0}\n! {1}"), Readout, Diagnostic.Message);
-	}
-	return Readout;
+	// The screen takes over; nothing to show on the HUD.
+	return FText::GetEmpty();
 }
 
 FText ASCInteractionStation::UseStoryTrigger() const

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Bots/SCBotTypes.h"
+#include "Workshop/SCWorkshopTypes.h"
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "SCInteractionStation.generated.h"
@@ -11,7 +11,6 @@ class UWorld;
 class UBoxComponent;
 class UStaticMeshComponent;
 class UTextRenderComponent;
-class USCBotPartDefinition;
 
 /** The physical stations of the Garage and other hubs (GDD section 7). */
 UENUM(BlueprintType)
@@ -31,7 +30,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FSCOnStationUsed, ASCInteractionSta
 
 /**
  * Something the player walks up to and uses with Interact. Placed by Content/Python/sc_build_garage.py.
- * Until each station's full screen is built, using one shows a live readout from the real systems.
+ * Benches open their full-screen editors; stations whose systems arrive later say so.
  */
 UCLASS()
 class STEELCIRCUIT_API ASCInteractionStation : public AActor
@@ -56,10 +55,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Station")
 	FText ActionText;
 
-	/** Build bench: the parts on the bench, shown as a stat readout. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Station")
-	TArray<TObjectPtr<USCBotPartDefinition>> BenchParts;
-
 	/** Door: the level it opens. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Station")
 	TSoftObjectPtr<UWorld> DestinationLevel;
@@ -81,8 +76,8 @@ protected:
 	virtual void OnConstruction(const FTransform& Transform) override;
 
 private:
-	FText UseBuildBench() const;
-	FText UseWiringBench() const;
+	/** Build, wiring and coding benches open their screen through the user's controller. */
+	FText OpenBench(ASCCharacter* User, ESCBench Bench) const;
 	FText UseStoryTrigger() const;
 	FText UseDoor() const;
 };

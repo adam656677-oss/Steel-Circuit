@@ -9,7 +9,6 @@ Layout, in centimetres, origin at the centre of the garage floor, +Y toward the 
 """
 import unreal
 
-import sc_create_parts
 import sc_materials
 from sc_common import GEN_TAG, log, prop, warn
 
@@ -183,7 +182,7 @@ def build_lighting():
     volume.set_editor_property("settings", settings)
 
 
-def build_stations(parts):
+def build_stations():
     station_class = unreal.load_class(None, "/Script/SteelCircuit.SCInteractionStation")
     if station_class is None:
         warn("SCInteractionStation not found. Build the C++ project first.")
@@ -199,23 +198,21 @@ def build_stations(parts):
             prop(actor, key, value)
         _tag(actor, "Stations")
 
-    station("Station_Build", "BUILD_BENCH", (-280, 250, 0), "BUILD BENCH", "Check the bot's stats",
-            bench_parts=[p for p in parts if p is not None])
-    station("Station_Wiring", "WIRING_BENCH", (0, 250, 0), "WIRING BENCH", "Test the circuit")
-    station("Station_Coding", "CODING_BENCH", (280, 250, 0), "CODING BENCH", "Program assist behaviours")
+    station("Station_Build", "BUILD_BENCH", (-280, 250, 0), "BUILD BENCH", "Build and paint your bot")
+    station("Station_Wiring", "WIRING_BENCH", (0, 250, 0), "WIRING BENCH", "Wire the electronics")
+    station("Station_Coding", "CODING_BENCH", (280, 250, 0), "CODING BENCH", "Write assist code")
     station("Station_Calendar", "STORY_TRIGGER", (420, 150, 0), "FAMILY CALENDAR", "Go to the next story beat")
     station("Station_Driveway", "DOOR", (0, -330, 0), "DRIVEWAY", "Head out")
 
 
 def run():
     materials = sc_materials.run()
-    parts = sc_create_parts.bench_parts()
 
     open_map()
     build_shell(materials)
     build_benches(materials)
     build_lighting()
-    build_stations(parts)
+    build_stations()
 
     start = _spawn(unreal.PlayerStart, (0, -150, 100), rotation=(0, 90, 0))
     _tag(start, "Gameplay")
