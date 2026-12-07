@@ -1,0 +1,11 @@
+# FORGED VOLTAGE — a design philosophy
+
+Forged Voltage is the aesthetic of American industry struck through with electric light. It believes that steel and signal are the same material at different temperatures: one cooled into permanence, one still moving. Every composition is built the way a machinist builds — from a centerline outward, in measured symmetry, with tolerances so tight the eye reads them as inevitability. Nothing decorative survives; every line is either structure or current.
+
+Space is treated as a night shift on a factory floor. Deep, near-black fields dominate, disciplined by a faint engineering grid — the ghost of graph paper under every decision. Against this darkness, form arrives in two voices: the cold voice of brushed metal, rendered in patient gradients of silver and gunmetal, and the hot voice of neon, laid down in layered halos of cyan and magenta that appear to hum. The two voices never shout at once; the metal carries the mass, the light carries the pulse.
+
+Composition is heraldic. A single central emblem anchors each work like a maker's stamp — hexagonal, plated, exact — flanked by circuit traces that travel in forty-five-degree bends and terminate in solder-pad points, as if the artwork itself were a board waiting for power. Stars and bar-stripes are permitted only as machined components: cut, aligned, and torqued into the layout, never waved. The patriotism here is the patriotism of the workshop — of things built well, in rows, by hand.
+
+Typography is machinery. Display letterforms are tall, compressed, and load-bearing, polished like billet aluminum; secondary type is monospaced and clinical, the language of schematics and serial plates. Words are few and functional — a name, a division, a directive — set with the letterspacing of stamped metal tags. Text never explains; it labels what the form has already said.
+
+Above all, Forged Voltage demands evidence of labor. Every radius matched, every glow calibrated in deliberate layers, every alignment checked against the centerline twice — the finished piece must read as the product of countless hours by a master fabricator at the absolute top of the trade. It should feel less designed than *machined*: meticulously crafted, painstakingly toleranced, an artifact that could hang in a museum of industry or be bolted to the hull of something that fights.
