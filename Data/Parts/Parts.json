@@ -1,0 +1,38 @@
+{
+  "_comment": "Starter bot parts. sc_create_parts.py turns each entry into a USCBotPartDefinition asset under /Game/Data/Parts. Units: kg, W, N, Wh, V, m^2.",
+  "parts": [
+    {"asset": "BP_Chassis_HornetFrame", "slot": "Chassis", "name": "Hornet Frame", "league": "Both",
+     "description": "Hollis Park's hand-me-down aluminium frame. Light, a little bent, still true where it counts.",
+     "mass_kg": 4.5, "armor_rating": 10, "durability": 120, "max_payload_kg": 13.6, "drag_area": 0.08},
+    {"asset": "BP_Chassis_SalvageTank", "slot": "Chassis", "name": "Salvage Yard Tank", "league": "Both",
+     "description": "Steel box section from Wayne's yard. Heavy, tough, slow to turn.",
+     "mass_kg": 11.0, "armor_rating": 25, "durability": 220, "max_payload_kg": 27.2, "drag_area": 0.14},
+
+    {"asset": "BP_Drive_ScooterWheels", "slot": "Locomotion", "name": "Scooter Wheels", "league": "Both",
+     "description": "Two drive wheels off a kick scooter. Quick, but they slip when pushed.",
+     "mass_kg": 2.0, "power_draw_w": 260, "locomotion": "Wheels", "drive_force_n": 140, "traction": 0.7, "rolling_resistance": 0.02},
+    {"asset": "BP_Drive_MowerTreads", "slot": "Locomotion", "name": "Mower Treads", "league": "Both",
+     "description": "Rubber treads from a riding-mower kit. They grip anything and never hurry.",
+     "mass_kg": 4.0, "power_draw_w": 320, "locomotion": "Treads", "drive_force_n": 260, "traction": 1.1, "rolling_resistance": 0.06},
+
+    {"asset": "BP_Weapon_FanSpinner", "slot": "Weapon", "name": "Box-Fan Spinner", "league": "Both",
+     "description": "A balanced steel bar on a box-fan motor. Spin it up, then wait for an opening.",
+     "mass_kg": 3.0, "power_draw_w": 200, "weapon": "Spinner", "weapon_damage": 40},
+    {"asset": "BP_Weapon_DoorHammer", "slot": "Weapon", "name": "Screen-Door Hammer", "league": "Both",
+     "description": "A spring hinge and a sledge head. One big swing; make it count.",
+     "mass_kg": 3.5, "power_draw_w": 150, "weapon": "Hammer", "weapon_damage": 55},
+
+    {"asset": "BP_Armor_Polycarb", "slot": "Armor", "name": "Polycarbonate Skin", "league": "Both",
+     "description": "Bulletproof-glass plastic. Light, flexes instead of cracking.",
+     "mass_kg": 1.0, "armor_rating": 15, "durability": 60},
+
+    {"asset": "BP_Power_DrillPack", "slot": "PowerCore", "name": "Drill Battery Pack", "league": "Both",
+     "description": "Three cordless-drill batteries wired together. 12 V, 50 Wh.",
+     "mass_kg": 1.0, "capacity_wh": 50, "voltage": 12},
+
+    {"asset": "BP_Controller_ClubBoard", "slot": "Controller", "name": "Club Microcontroller", "league": "Both",
+     "description": "The club's one good board. Runs Jay's assist code.",
+     "mass_kg": 0.3, "power_draw_w": 5}
+  ],
+  "bench": ["BP_Chassis_HornetFrame", "BP_Drive_ScooterWheels", "BP_Weapon_FanSpinner", "BP_Armor_Polycarb", "BP_Power_DrillPack", "BP_Controller_ClubBoard"]
+}

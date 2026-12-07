@@ -1,0 +1,75 @@
+# Building and running Steel Circuit on Windows
+
+You need Unreal Engine 5.8, Visual Studio 2022 with the **Game development with C++** workload, Git and Git LFS.
+
+## First time
+
+1. Open a terminal (PowerShell) in the folder where you keep projects and run, one at a time:
+
+   ```powershell
+   git lfs install
+   ```
+
+   ```powershell
+   git clone https://github.com/adam656677-oss/Steel-Circuit.git
+   ```
+
+2. In File Explorer, open the `Steel-Circuit` folder, right-click `SteelCircuit.uproject` and choose **Generate Visual Studio project files**. (If that menu item is missing, choose **Show more options** first.)
+3. Open the new `SteelCircuit.sln` in Visual Studio. At the top, set the configuration to **Development Editor** and the platform to **Win64**.
+4. Press **Ctrl+Shift+B** to build. The first build takes several minutes.
+5. Press **F5**. The Unreal editor opens the project. The first launch compiles shaders; let it finish.
+
+## Build the levels and data
+
+1. In the editor, open **Window > Output Log**.
+2. At the bottom of the Output Log, click **Cmd** and switch it to **Python**.
+3. Type this and press Enter:
+
+   ```python
+   import sc_build_all; sc_build_all.run()
+   ```
+
+4. Wait for `[SteelCircuit] Done.` in the log. It builds the story data, the bot parts, the materials and the Garage level, and saves them all. Any line marked `[SteelCircuit]` in yellow is a warning; copy it into the chat if you see one.
+
+Run it again after every update. It rebuilds everything in place.
+
+## Play
+
+Press **Alt+P** (or the green Play button). Controls:
+
+| Action | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Move | W A S D | Left stick |
+| Look | Mouse | Right stick |
+| Jump | Space | A |
+| Use a station | E | X |
+
+Walk up to a bench until the prompt appears, then press E. The family calendar on the right wall moves the story to the next beat.
+
+## Screenshots
+
+While playing, press the **`** key (left of 1) to open the console and type:
+
+```
+HighResShot 2
+```
+
+The picture is saved to `Saved\Screenshots\WindowsEditor` inside the project folder. Send the files listed under the current phase's checkpoint in [ROADMAP.md](ROADMAP.md).
+
+## Run the automated tests
+
+**Tools > Session Frontend**, open the **Automation** tab, type `SteelCircuit` in the filter, tick the tests and click **Start Tests**. All should show green.
+
+## Getting updates
+
+Close the editor, then in the project folder run each of these:
+
+```powershell
+git pull
+```
+
+Then rebuild in Visual Studio (Ctrl+Shift+B), start the editor with F5, and run `sc_build_all` again.
+
+## Trying the School League edition
+
+Add `-SchoolEdition` to the launch arguments (Visual Studio: right-click the SteelCircuit project > Properties > Debugging > Command Arguments), or set **Edit > Project Settings > Game > Steel Circuit > Edition**. Night beats disappear and the prologue becomes Mom's bedtime story. The edition is stored with the save, so switching editions starts a fresh campaign.
