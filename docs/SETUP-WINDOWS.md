@@ -29,7 +29,7 @@ You need Unreal Engine 5.8, Visual Studio 2022 with the **Game development with 
    import sc_build_all; sc_build_all.run()
    ```
 
-4. Wait for `[SteelCircuit] Done.` in the log. It builds the story data, the bot parts, the materials, the Warehouse arena and the Garage level, and saves them all. Any line marked `[SteelCircuit]` in yellow is a warning; copy it into the chat if you see one.
+4. Wait for `[SteelCircuit] Done.` in the log. It builds the story data, the bot parts, the materials, the Warehouse, the eight league arenas and the Garage level, and saves them all. The arenas take a few minutes. To rebuild just one, type `import sc_build_arenas; sc_build_arenas.run(only=["Kiln"])`. Any line marked `[SteelCircuit]` in yellow is a warning; copy it into the chat if you see one.
 
 Run it again after every update. It rebuilds everything in place.
 
@@ -59,7 +59,7 @@ While typing in the code view, Esc cancels the edit instead of leaving the bench
 
 ### In the arena
 
-The Garage's driveway door leads to the Warehouse. You can also open `/Game/Maps/Warehouse` in the Content Browser and press Play there. You drive the bot from the active story beat (Adam's at night, Andrew's by day); if it has no chassis yet you get a practice bot.
+The Garage's driveway door leads to the next league match when the story calls for one, and otherwise to the Warehouse. You can also open `/Game/Maps/Warehouse` or any map under `/Game/Maps/Arenas` in the Content Browser and press Play there (an arena whose match isn't due yet plays as an exhibition). You drive the bot from the active story beat (Adam's at night, Andrew's by day); if it has no chassis yet you get a practice bot.
 
 | Action | Keyboard and mouse | Gamepad |
 |---|---|---|
@@ -82,6 +82,24 @@ Training Mode keys:
 | F3 | D-pad down | Reset both bots |
 | F4 | D-pad right | Practice weapon: each of the six, then your own |
 | F5 | D-pad left | School League or full moveset |
+
+League matches:
+
+| Key | Gamepad | Does |
+|---|---|---|
+| Left mouse | X | Skip an entrance or the replay; continue from the result |
+| Space | A | Skip both entrances; after a loss, back to the garage |
+| V | Click left stick | Broadcast camera on or off |
+
+In the Arena Workshop between fights:
+
+| Key | Gamepad | Does |
+|---|---|---|
+| W / S | Left stick up / down | Pick a job |
+| Left mouse | X | Start a job, or pick fix 1 |
+| Right mouse | Y | Pick fix 2 |
+| Q | B | Pick fix 3 |
+| Space | A | Done: on to the next fight |
 
 To leave the arena, stop playing (Esc in the editor).
 

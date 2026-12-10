@@ -9,6 +9,7 @@
 #include "Hub/SCCharacter.h"
 #include "Hub/SCPlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "League/SCLeagueSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "SCStation"
 
@@ -103,6 +104,17 @@ FText ASCInteractionStation::UseStoryTrigger() const
 
 FText ASCInteractionStation::UseDoor() const
 {
+	// When the story calls for a match, the door takes the bot to that venue instead.
+	if (bGoesToMatches)
+	{
+		const USCLeagueSubsystem* LeagueSys = GetGameInstance() ? GetGameInstance()->GetSubsystem<USCLeagueSubsystem>() : nullptr;
+		const FString MatchMap = LeagueSys ? LeagueSys->GetCurrentMatchMap() : FString();
+		if (!MatchMap.IsEmpty())
+		{
+			UGameplayStatics::OpenLevel(this, FName(*MatchMap));
+			return FText::GetEmpty();
+		}
+	}
 	if (DestinationLevel.IsNull())
 	{
 		return LOCTEXT("DoorLocked", "This door opens once its level is built.");

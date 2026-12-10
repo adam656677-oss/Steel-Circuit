@@ -9,6 +9,8 @@ class ASCBotPawn;
 /**
  * Fight HUD drawn with the canvas: per-part health, heat, Overcharge and battery for both bots,
  * the round clock and banner, and the Training Mode overlay (frame data, input display, dummy settings).
+ * Around the fight it draws the broadcast package: entrance cards, the countdown, the replay
+ * letterbox, the judges' scorecards, the Arena Workshop repair board and the series board.
  */
 UCLASS()
 class STEELCIRCUIT_API ASCArenaHUD : public AHUD
@@ -26,5 +28,16 @@ private:
 	void DrawLockOnMarker(const ASCBotPawn* Bot);
 	void DrawAssistLog(const ASCBotPawn* Bot);
 	void DrawPanel(float X, float Y, float W, float H);
+	void DrawLetterbox(float Amount);
+	void DrawSeriesStrip(const class ASCArenaGameMode* Mode);
+	void DrawEntranceCard(const class ASCArenaGameMode* Mode);
+	void DrawCountdown(const class ASCArenaGameMode* Mode);
+	void DrawReplayTag(const class ASCArenaGameMode* Mode);
+	void DrawResult(const class ASCArenaGameMode* Mode);
+	void DrawScorecards(const class ASCArenaGameMode* Mode, float Top);
+	void DrawPitStop(const class ASCArenaGameMode* Mode);
+	void DrawSeriesBoard(const class ASCArenaGameMode* Mode);
+	void DrawPrompt(const class ASCArenaGameMode* Mode);
+	void Centered(const FString& Text, float Y, const FLinearColor& Color, float Scale, bool bLarge = true);
 	void Line(const FString& Text, float X, float& Y, const FLinearColor& Color, bool bRightAligned = false, float Scale = 1.f);
 };

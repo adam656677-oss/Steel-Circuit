@@ -516,6 +516,15 @@ void FSCCombatState::Disable()
 	bOvercharge = false;
 }
 
+void FSCCombatState::ApplyStun(int32 Frames)
+{
+	if (Phase == ESCCombatPhase::Disabled || Frames <= 0)
+	{
+		return;
+	}
+	ToStun(ESCCombatPhase::HitStun, Frames);
+}
+
 bool FSCCombatState::ConsumeBackfire()
 {
 	const bool bWas = bBackfired;

@@ -68,6 +68,12 @@ public:
 
 	const FSCPartHealth& GetPart(ESCPartSlot Slot) const { return Parts[static_cast<int32>(Slot)]; }
 
+	/** Brings a part back up to at least Fraction of its durability (the Arena Workshop). Clears a knockout the repair undoes. */
+	void Repair(ESCPartSlot Slot, float Fraction);
+
+	/** Every part to full. */
+	void RepairAll();
+
 	/** Damage multiplier from armor: 50 / (50 + chassis rating + plate rating while the plate holds). */
 	float ArmorFactor() const;
 

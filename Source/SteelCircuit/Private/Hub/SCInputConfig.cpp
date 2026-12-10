@@ -78,6 +78,7 @@ void USCInputConfig::BuildBot()
 	Dash = MakeAction(this, TEXT("IA_Dash"), EInputActionValueType::Boolean);
 	Overcharge = MakeAction(this, TEXT("IA_Overcharge"), EInputActionValueType::Boolean);
 	LockOn = MakeAction(this, TEXT("IA_LockOn"), EInputActionValueType::Boolean);
+	BroadcastCamera = MakeAction(this, TEXT("IA_BroadcastCamera"), EInputActionValueType::Boolean);
 	TrainingOverlay = MakeAction(this, TEXT("IA_TrainingOverlay"), EInputActionValueType::Boolean);
 	TrainingDummy = MakeAction(this, TEXT("IA_TrainingDummy"), EInputActionValueType::Boolean);
 	TrainingReset = MakeAction(this, TEXT("IA_TrainingReset"), EInputActionValueType::Boolean);
@@ -113,6 +114,9 @@ void USCInputConfig::BuildBot()
 	C->MapKey(Overcharge, EKeys::Gamepad_RightTrigger);
 	C->MapKey(LockOn, EKeys::Tab);
 	C->MapKey(LockOn, EKeys::Gamepad_RightThumbstick);
+
+	C->MapKey(BroadcastCamera, EKeys::V);
+	C->MapKey(BroadcastCamera, EKeys::Gamepad_LeftThumbstick);
 
 	C->MapKey(TrainingOverlay, EKeys::F1);
 	C->MapKey(TrainingOverlay, EKeys::Gamepad_Special_Left);

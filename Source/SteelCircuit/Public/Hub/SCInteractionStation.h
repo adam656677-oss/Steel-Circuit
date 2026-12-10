@@ -59,6 +59,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Station")
 	TSoftObjectPtr<UWorld> DestinationLevel;
 
+	/** Doors only: when the campaign's current beat is a match, go to its venue instead of DestinationLevel. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Station")
+	bool bGoesToMatches = false;
+
 	UPROPERTY(BlueprintAssignable, Category = "Station")
 	FSCOnStationUsed OnUsed;
 

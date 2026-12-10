@@ -202,12 +202,12 @@ def build_stations():
     station("Station_Wiring", "WIRING_BENCH", (0, 250, 0), "WIRING BENCH", "Wire the electronics")
     station("Station_Coding", "CODING_BENCH", (280, 250, 0), "CODING BENCH", "Write assist code")
     station("Station_Calendar", "STORY_TRIGGER", (420, 150, 0), "FAMILY CALENDAR", "Go to the next story beat")
-    # The driveway leads to the warehouse fights once that level is built.
+    # The driveway leads to the next league match when one is due, otherwise to the warehouse.
     warehouse = "/Game/Maps/Warehouse"
-    door = {}
+    door = {"goes_to_matches": True}
     if unreal.EditorAssetLibrary.does_asset_exist(warehouse):
         door["destination_level"] = unreal.load_asset(warehouse)
-    station("Station_Driveway", "DOOR", (0, -330, 0), "DRIVEWAY", "Head to the warehouse", **door)
+    station("Station_Driveway", "DOOR", (0, -330, 0), "DRIVEWAY", "Head out (next match or the warehouse)", **door)
 
 
 def run():

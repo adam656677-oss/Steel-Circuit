@@ -6,6 +6,7 @@
 
 ASCBotAIController::ASCBotAIController()
 {
+	Tuning = FSCAIStyleTuning::For(ESCAIStyle::Balanced);
 	PrimaryActorTick.bCanEverTick = true;
 	Random.Initialize(7);
 }
@@ -58,6 +59,12 @@ void ASCBotAIController::Tick(float DeltaSeconds)
 		ThinkCPU(Bot, Foe, DeltaSeconds);
 		break;
 	}
+}
+
+void ASCBotAIController::SetStyle(ESCAIStyle InStyle)
+{
+	Style = InStyle;
+	Tuning = FSCAIStyleTuning::For(InStyle);
 }
 
 void ASCBotAIController::Approach(ASCBotPawn* Bot, ASCBotPawn* Foe, float Range)
@@ -151,8 +158,9 @@ void ASCBotAIController::ThinkCPU(ASCBotPawn* Bot, ASCBotPawn* Foe, float Dt)
 		ReactionDelay -= Dt;
 		if (ReactionDelay <= 0.f && Me.IsFree() && !(TheirMove && TheirMove->bUnblockable))
 		{
-			// Better bots block more often; the best try to parry by pressing late.
-			if (Random.FRand() < FMath::Lerp(0.35f, 0.9f, Skill))
+			// Better bots block more often; the best try to parry by pressing late. Some teams barely block at all.
+			const float BlockChance = FMath::Clamp(FMath::Lerp(0.35f, 0.9f, Skill) * (0.3f + 1.2f * Tuning.Guard), 0.f, 0.97f);
+			if (Random.FRand() < BlockChance)
 			{
 				bBlocking = true;
 				BlockTimer = 0.45f;
@@ -185,26 +193,50 @@ void ASCBotAIController::ThinkCPU(ASCBotPawn* Bot, ASCBotPawn* Foe, float Dt)
 
 	// Punish: the foe is stuck in recovery or parried, and in reach.
 	const bool bFoeOpen = Them.GetPhase() == ESCCombatPhase::Recovery || Them.GetPhase() == ESCCombatPhase::HitStun;
-	if (bFoeOpen && Me.IsFree() && Gap <= HeavyReach && Random.FRand() < FMath::Lerp(0.2f, 0.8f, Skill) * Dt * 20.f)
+	if (bFoeOpen && Me.IsFree() && Gap <= HeavyReach && Random.FRand() < FMath::Lerp(0.2f, 0.8f, Skill) * (0.4f + 1.2f * Tuning.Punish) * Dt * 20.f)
 	{
 		Bot->PressAttack(ESCAttackButton::Heavy);
 		return;
 	}
 
 	// Overcharge when it's ready and the foe is close.
-	if (Me.IsOverchargeReady() && Gap < 0.6f && Random.FRand() < 0.5f * Dt)
+	if (Me.IsOverchargeReady() && Gap < 0.6f && Random.FRand() < Tuning.OverchargeEagerness * Dt)
 	{
 		Bot->PressAttack(ESCAttackButton::Overcharge);
 	}
 
-	// Footsies: close to light range, throw strings, mix in specials.
-	Approach(Bot, Foe, LightReach * 0.8f);
+	// Pressure: a foe near the edge gets driven at by the teams that like ring-outs.
+	const bool bFoeNearEdge = Foe->GetEdgeDistance() < 1.5f;
+	const bool bPress = bFoeNearEdge && Tuning.EdgePressure > 0.5f;
+
+	// Footsies: close to the team's range, throw strings, mix in specials.
+	Approach(Bot, Foe, bPress ? 0.f : LightReach * Tuning.RangeScale);
+
+	// Mobile teams circle and dash to the side instead of walking straight in.
+	CircleTimer -= Dt;
+	if (Tuning.Mobility > 0.3f && CircleTimer <= 0.f && Gap > LightReach && Me.IsFree())
+	{
+		CircleTimer = FMath::Lerp(3.f, 0.9f, Tuning.Mobility) + Random.FRandRange(0.f, 0.6f);
+		const FVector ToFoe = (Foe->GetActorLocation() - Bot->GetActorLocation()).GetSafeNormal2D();
+		const FVector Side = FVector::CrossProduct(ToFoe, FVector::UpVector) * (Random.FRand() < 0.5f ? 1.f : -1.f);
+		if (Bot->GetEdgeDistance() > 1.5f)
+		{
+			Bot->SetMoveInput((Side + ToFoe * 0.4f).GetSafeNormal2D());
+			Bot->PressDash();
+		}
+	}
+
 	Timer -= Dt;
 	if (Timer <= 0.f && Gap <= LightReach)
 	{
-		Timer = FMath::Lerp(0.9f, 0.35f, Skill) + Random.FRandRange(0.f, 0.3f);
+		Timer = (FMath::Lerp(0.9f, 0.35f, Skill) + Random.FRandRange(0.f, 0.3f)) * FMath::Lerp(1.6f, 0.6f, Tuning.Aggression);
 		const float Roll = Random.FRand();
-		if (Roll < 0.6f)
+		if (bPress && !Me.IsWeaponLocked())
+		{
+			// Knockback toward the edge.
+			Bot->PressAttack(ESCAttackButton::Heavy);
+		}
+		else if (Roll < 0.6f)
 		{
 			Bot->PressAttack(ESCAttackButton::Light);
 			StringCount = 1 + Random.RandRange(0, 2);
