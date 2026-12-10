@@ -155,6 +155,7 @@ void ASCBotPawn::SetupBot(const FSCWorkshopBot& InBot, bool bInFullMoveset)
 	Stats = FSCBuildBench::ComputeStats(Bot);
 	Circuit = FSCCircuitSimulator::Simulate(Bot.Board);
 	BaseProfile = FSCCombatProfile::Make(Bot.Loadout, Stats, Circuit, bFullMoveset);
+	BaseProfile.WeaponDamage *= DamageBoost;
 	Combat.Init(BaseProfile, static_cast<int32>(GetUniqueID()));
 	Damage.Init(Bot.Loadout);
 	Assist.Reset();
@@ -196,6 +197,95 @@ void ASCBotPawn::ResetForRound(const FVector& Location, const FRotator& Rotation
 	}
 }
 
+void ASCBotPawn::RestoreDamage(const FSCDamageModel& InDamage)
+{
+	Damage = InDamage;
+	bKnockedOut = false;
+	bRingedOut = false;
+	for (int32 i = 0; i < FSCDamageModel::NumSlots; ++i)
+	{
+		const ESCPartSlot Slot = static_cast<ESCPartSlot>(i);
+		if (Damage.GetPart(Slot).IsDisabled())
+		{
+			ScorchSlot(Slot);
+			if (Slot == ESCPartSlot::Controller)
+			{
+				Assist.Reset();
+			}
+		}
+	}
+	RefreshProfile();
+}
+
+float ASCBotPawn::ApplyHazardHit(float InDamage, ESCHitZone Zone, const FVector& Shove, int32 StunFrames)
+{
+	if (bKnockedOut || bReplayMode)
+	{
+		return 0.f;
+	}
+	const FSCDamageReport Report = Damage.ApplyHit(InDamage, Zone);
+	const FVector Dir = Shove.GetSafeNormal2D();
+	EmitSparks(GetActorLocation() - Dir * HalfLength + FVector(0.f, 0.f, 8.f), Dir.IsNearlyZero() ? FVector::UpVector : Dir,
+		FMath::Clamp(FMath::RoundToInt(Report.Total * 2.f), 6, 40), 700.f);
+	Velocity += Shove;
+	if (Shove.Z > 0.f)
+	{
+		bGrounded = false;
+	}
+	Combat.ApplyStun(StunFrames);
+	HeldBy.Reset();
+	LastImpact = FMath::Clamp(Report.Total * 4.f, 0.f, 100.f);
+	FireAssist(ESCAssistEvent::ImpactDetected);
+	ApplyReport(Report);
+	return Report.Total;
+}
+
+FSCBotPose ASCBotPawn::CapturePose() const
+{
+	FSCBotPose Pose;
+	Pose.Actor = GetActorTransform();
+	Pose.Body = Body ? Body->GetRelativeRotation() : FRotator::ZeroRotator;
+	Pose.WeaponA = WeaponPivot ? WeaponPivot->GetRelativeRotation() : FRotator::ZeroRotator;
+	Pose.WeaponB = WeaponPivotB ? WeaponPivotB->GetRelativeRotation() : FRotator::ZeroRotator;
+	Pose.WheelRoll = WheelRoll;
+	return Pose;
+}
+
+void ASCBotPawn::SetReplayMode(bool bOn)
+{
+	bReplayMode = bOn;
+	if (bOn)
+	{
+		Smoke.Reset();
+		Sparks.Reset();
+		Flames.Reset();
+		DrawParticles(Smoke, SmokeFx);
+		DrawParticles(Sparks, SparkFx);
+		DrawParticles(Flames, FlameFx);
+	}
+}
+
+void ASCBotPawn::ApplyPose(const FSCBotPose& Pose)
+{
+	SetActorTransform(Pose.Actor, false, nullptr, ETeleportType::TeleportPhysics);
+	if (Body)
+	{
+		Body->SetRelativeRotation(Pose.Body);
+	}
+	if (WeaponPivot)
+	{
+		WeaponPivot->SetRelativeRotation(Pose.WeaponA);
+	}
+	if (WeaponPivotB)
+	{
+		WeaponPivotB->SetRelativeRotation(Pose.WeaponB);
+	}
+	for (USceneComponent* W : Wheels)
+	{
+		W->SetRelativeRotation(FRotator(Pose.WheelRoll, 0.f, 0.f));
+	}
+}
+
 FText ASCBotPawn::GetDisplayName() const
 {
 	return Bot.Nickname.IsEmpty() ? LOCTEXT("Unnamed", "Unnamed bot") : Bot.Nickname;
@@ -206,12 +296,22 @@ FText ASCBotPawn::GetDisplayName() const
 
 void ASCBotPawn::SetMoveInput(const FVector& WorldDirection)
 {
-	MoveInput = FVector(WorldDirection.X, WorldDirection.Y, 0.f).GetClampedToMaxSize(1.f);
+	MoveInput = bInputLocked ? FVector::ZeroVector : FVector(WorldDirection.X, WorldDirection.Y, 0.f).GetClampedToMaxSize(1.f);
+}
+
+void ASCBotPawn::SetInputLocked(bool bLocked)
+{
+	bInputLocked = bLocked;
+	if (bLocked)
+	{
+		MoveInput = FVector::ZeroVector;
+		Combat.SetBlockHeld(false);
+	}
 }
 
 void ASCBotPawn::PressAttack(ESCAttackButton Button)
 {
-	if (bKnockedOut)
+	if (bKnockedOut || bInputLocked)
 	{
 		return;
 	}
@@ -226,12 +326,12 @@ void ASCBotPawn::SetBlock(bool bHeld)
 	{
 		RecordInput(TEXT("B"));
 	}
-	Combat.SetBlockHeld(bHeld && !bKnockedOut);
+	Combat.SetBlockHeld(bHeld && !bKnockedOut && !bInputLocked);
 }
 
 void ASCBotPawn::PressDash()
 {
-	if (bKnockedOut || DashCooldown > 0.f || !bGrounded || ControlFactor() < 0.9f)
+	if (bKnockedOut || bInputLocked || DashCooldown > 0.f || !bGrounded || ControlFactor() < 0.9f)
 	{
 		return;
 	}
@@ -264,6 +364,11 @@ void ASCBotPawn::RecordInput(const TCHAR* Label)
 void ASCBotPawn::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (bReplayMode)
+	{
+		// The match drives this bot's pose from the replay buffer.
+		return;
+	}
 	const float Dt = FMath::Min(DeltaSeconds, 0.1f);
 
 	StepAccumulator += Dt;
@@ -341,6 +446,10 @@ void ASCBotPawn::TryLandHit(const FSCAttackHit& Hit)
 	}
 
 	const FSCHitResult Result = Target->ReceiveAttack(Hit, this);
+	if ((Result.Outcome == ESCHitOutcome::Hit || Result.Outcome == ESCHitOutcome::Blocked) && Result.Damage > 0.f)
+	{
+		OnDamageDealt.Broadcast(this, Result.Damage);
+	}
 	if (Result.Outcome == ESCHitOutcome::Parried)
 	{
 		Combat.OnParried();
@@ -1414,6 +1523,53 @@ void ASCBotPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 	Input->BindAction(Config->TrainingReset, ETriggerEvent::Started, this, &ASCBotPawn::OnTrainingReset);
 	Input->BindAction(Config->TrainingWeapon, ETriggerEvent::Started, this, &ASCBotPawn::OnTrainingWeapon);
 	Input->BindAction(Config->TrainingMoveset, ETriggerEvent::Started, this, &ASCBotPawn::OnTrainingMoveset);
+	Input->BindAction(Config->BroadcastCamera, ETriggerEvent::Started, this, &ASCBotPawn::OnBroadcastCamera);
+}
+
+bool ASCBotPawn::RouteToMatch(uint8 InInput)
+{
+	ASCArenaGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ASCArenaGameMode>() : nullptr;
+	return Mode && Mode->HandleMatchInput(static_cast<ESCMatchInput>(InInput));
+}
+
+void ASCBotPawn::OnLight()
+{
+	if (!RouteToMatch(static_cast<uint8>(ESCMatchInput::Confirm)))
+	{
+		PressAttack(ESCAttackButton::Light);
+	}
+}
+
+void ASCBotPawn::OnHeavy()
+{
+	if (!RouteToMatch(static_cast<uint8>(ESCMatchInput::OptionA)))
+	{
+		PressAttack(ESCAttackButton::Heavy);
+	}
+}
+
+void ASCBotPawn::OnSpecial()
+{
+	if (!RouteToMatch(static_cast<uint8>(ESCMatchInput::OptionB)))
+	{
+		PressAttack(ESCAttackButton::Special);
+	}
+}
+
+void ASCBotPawn::OnDash()
+{
+	if (!RouteToMatch(static_cast<uint8>(ESCMatchInput::Back)))
+	{
+		PressDash();
+	}
+}
+
+void ASCBotPawn::OnBroadcastCamera()
+{
+	if (ASCArenaGameMode* Mode = GetWorld()->GetAuthGameMode<ASCArenaGameMode>())
+	{
+		Mode->ToggleBroadcastCamera();
+	}
 }
 
 void ASCBotPawn::OnMove(const FInputActionValue& Value)
@@ -1422,6 +1578,16 @@ void ASCBotPawn::OnMove(const FInputActionValue& Value)
 	if (!Controller)
 	{
 		return;
+	}
+	// In a menu (the pit stop, the results) the stick moves the selection, one line per push.
+	const int32 Stick = Axis.Y > 0.6f ? 1 : (Axis.Y < -0.6f ? -1 : 0);
+	if (Stick != MenuStick)
+	{
+		MenuStick = Stick;
+		if (Stick != 0 && RouteToMatch(static_cast<uint8>(Stick > 0 ? ESCMatchInput::Up : ESCMatchInput::Down)))
+		{
+			return;
+		}
 	}
 	// Camera-relative: forward is where the camera looks.
 	const FRotator Yaw(0.f, Controller->GetControlRotation().Yaw, 0.f);
@@ -1432,6 +1598,7 @@ void ASCBotPawn::OnMove(const FInputActionValue& Value)
 
 void ASCBotPawn::OnMoveDone(const FInputActionValue& Value)
 {
+	MenuStick = 0;
 	SetMoveInput(FVector::ZeroVector);
 }
 

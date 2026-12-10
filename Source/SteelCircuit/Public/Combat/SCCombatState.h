@@ -163,6 +163,9 @@ public:
 
 	void Disable();
 
+	/** Knocked silly by something that isn't the other bot (an arena hazard). No effect while knocked out. */
+	void ApplyStun(int32 Frames);
+
 	/** True once after an Overcharge backfire, so the pawn can apply the damage to the power core. */
 	bool ConsumeBackfire();
 

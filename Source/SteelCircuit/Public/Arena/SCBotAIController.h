@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Controller.h"
+#include "League/SCLeagueData.h"
 #include "Math/RandomStream.h"
 #include "SCBotAIController.generated.h"
 
@@ -47,6 +48,10 @@ public:
 
 	static FText BehaviorLabel(ESCDummyBehavior InBehavior);
 
+	/** How this pilot fights: the team's personality. */
+	void SetStyle(ESCAIStyle InStyle);
+	ESCAIStyle GetStyle() const { return Style; }
+
 private:
 	void ThinkCPU(ASCBotPawn* Bot, ASCBotPawn* Foe, float Dt);
 	void ThinkAttack(ASCBotPawn* Bot, ASCBotPawn* Foe);
@@ -54,6 +59,9 @@ private:
 	/** Steers toward a hull gap of Range metres, stepping in from the edge. */
 	void Approach(ASCBotPawn* Bot, ASCBotPawn* Foe, float Range);
 
+	ESCAIStyle Style = ESCAIStyle::Balanced;
+	FSCAIStyleTuning Tuning;
+	float CircleTimer = 0.f;
 	FRandomStream Random;
 	float Timer = 0.f;
 	/** Seconds until the AI notices what the foe is doing. */

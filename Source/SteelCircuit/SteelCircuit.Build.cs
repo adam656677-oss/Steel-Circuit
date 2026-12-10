@@ -16,7 +16,8 @@ public class SteelCircuit : ModuleRules
 			"DeveloperSettings",
 			"UMG",
 			"Slate",
-			"SlateCore"
+			"SlateCore",
+			"Json"
 		});
 	}
 }

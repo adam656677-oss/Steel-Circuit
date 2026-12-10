@@ -42,7 +42,7 @@ Sizes are rough. A phase is one or more pull requests.
 6. Any one bench driven with the gamepad (a photo of the screen is fine).
 7. The Session Frontend automation tab with the SteelCircuit tests.
 
-## Phase 2: bots that fight (this pull request)
+## Phase 2: bots that fight
 
 - **Combat core**, frame-stepped at 60 per second and fully unit-tested: each of the six weapon archetypes has its own moveset (light string, heavy, special, Overcharge) with real frame data (startup, active, recovery, hit and block stun). Strings chain only when the hit connects; presses buffer for 8 frames.
 - **Block and parry by armor** (GDD 11): heavy armor halves chip damage but blocks 5 frames slower and parries in a 4-frame window; light armor blocks fast and parries in 8. Mashing block does not parry. Grabs and Overcharge finishers are unblockable; the hammer's overhead soaks hits.
@@ -63,14 +63,28 @@ Sizes are rough. A phase is one or more pull requests.
 5. The dummy on **CPU** (press F2 until it says CPU) fighting back.
 6. The Session Frontend automation tab with the SteelCircuit tests.
 
-## Phase 3: arenas and matches
+## Phase 3: arenas and matches (this pull request)
 
-- Match flow: entrance, 3-minute round, ring-outs, hazards, judges' decision, broadcast camera and replays.
-- Arena Workshop pit-stop repairs, light and heavy repair depth.
-- School League venues (school gyms, Magnolia Coliseum) and the four Neon League pits: the Hull, the Underpass, the Kiln, the Vault.
-- AI opponents for all 8 schools and the four crime lords' champions.
+- **Match flow**: each bot's entrance (a slow orbit and a name card: team, pilot, their line), a 3-2-1 countdown, a three-minute round, knockouts and ring-outs, the knockout in slow motion and then an automatic slow-motion replay of the last four seconds.
+- **The judges** (GDD 11): when time runs out with both bots standing, three judges score damage, aggression and ring control. Each weighs them differently (the retired NASA engineer cares most about damage and control, the builder rewards aggression, the referee counts everything equally), so a close fight can split. The scorecards turn over one at a time.
+- **Broadcast camera**: press **V** (gamepad: click the left stick) during a fight to watch it like TV, with a director cutting between wide, tracking, low-corner and overhead shots.
+- **Series and the Arena Workshop**: a story match is a series of one to three fights against bots from Data/League/League.json. Damage carries over. Between fights the pit stop gives you a clock (2.5 minutes at school, a minute in the Neon pits) and a repair board: light damage is a quick patch; a disabled part needs a diagnosis first, where you read the symptom and pick the fix (a wrong guess costs 10 seconds). Whatever isn't fixed goes into the next fight broken. Win the series and the story moves on.
+- **Eight venues**, built by `sc_build_arenas.py`: Hollis Park Middle's gym, St. Bartholomew's fieldhouse, Whitaker's STEM arena (flipper panels), the Coliseum (corner saws), and the Neon pits: the Hull (a cargo hook over a flooded hold), the Underpass (flame jets and a floor saw), the Kiln (a foundry drop hammer over glowing slag) and the Vault (shock rails, saws and a flipper). Every hazard flashes a warning before it fires, so you can shove the other bot into it. School League hazards hit half as hard.
+- **Crowds** in team colours that jump and cheer on big hits; phone lights in the night pits.
+- **12 teams and 22 opposing bots**, each school with its own fighting style: the Gators rush, the Knights block, the Senators counter-punch, the Harlans push you toward the hazards. The crime lords' champions hit harder.
+- The garage's driveway door now goes to the next match when the story calls for one (otherwise the Warehouse).
+- 7 more automated tests (41 in all). Packaging the league data for a shipped build comes in Phase 8.
 
-**Checkpoint 3:** each arena lit and populated; an entrance; a judges' decision screen.
+**Screenshot checkpoint 3.** Open each map under `/Game/Maps/Arenas` and press Play. A venue whose story match isn't due yet plays its series as an exhibition.
+1. Each of the eight arenas from the entrance: the first shot of the bot orbit with its name card (8 shots).
+2. The opponent's entrance card in one School League gym and one Neon pit.
+3. The countdown (the big 3, 2 or 1).
+4. A hazard firing: the Coliseum saw, the Kiln hammer or the Vault's shock rails lit up.
+5. A knockout replay (the REPLAY tag and the letterbox).
+6. The judges' decision screen with all three scorecards. To get one fast, block and circle until the clock runs out.
+7. The Arena Workshop board with a heavy job showing its symptom and the three fixes (at the Hull or the Kiln, lose a part in the first fight).
+8. The broadcast camera mid-fight (press **V**).
+9. The Session Frontend automation tab with the SteelCircuit tests.
 
 ## Phase 4: story systems
 

@@ -129,6 +129,27 @@ void FSCDamageModel::Finish(FSCDamageReport& Report)
 	}
 }
 
+void FSCDamageModel::Repair(ESCPartSlot Slot, float Fraction)
+{
+	FSCPartHealth& H = Parts[static_cast<int32>(Slot)];
+	if (!H.bPresent)
+	{
+		return;
+	}
+	H.Current = FMath::Max(H.Current, H.Max * FMath::Clamp(Fraction, 0.f, 1.f));
+	bKnockedOut = false;
+	bKnockedOut = IsKnockedOut();
+}
+
+void FSCDamageModel::RepairAll()
+{
+	for (FSCPartHealth& H : Parts)
+	{
+		H.Current = H.Max;
+	}
+	bKnockedOut = false;
+}
+
 float FSCDamageModel::DriveMultiplier() const
 {
 	const FSCPartHealth& Loco = Parts[LocoIndex];

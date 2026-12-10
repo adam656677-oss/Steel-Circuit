@@ -1,6 +1,8 @@
 #include "Arena/SCArenaHUD.h"
 
 #include "Arena/SCArenaGameMode.h"
+#include "Arena/SCPitStop.h"
+#include "League/SCLeagueData.h"
 #include "Bots/SCBotPawn.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -77,20 +79,60 @@ void ASCArenaHUD::DrawHUD()
 	const ASCBotPawn* Mine = Cast<ASCBotPawn>(GetOwningPawn());
 	const ASCBotPawn* Theirs = Mine ? Mine->GetOpponent() : (Mode ? Mode->GetOpponentBot() : nullptr);
 
-	DrawBotPanel(Mine, 24.f, 24.f, false);
-	DrawBotPanel(Theirs, Canvas->ClipX - 24.f, 24.f, true);
-	DrawClockAndBanner();
-	DrawLockOnMarker(Mine);
-	DrawAssistLog(Mine);
-	if (Mode && Mode->IsTrainingOverlayOn())
+	const ESCMatchPhase Phase = Mode ? Mode->GetPhase() : ESCMatchPhase::Training;
+	switch (Phase)
 	{
-		DrawTrainingOverlay(Mine);
+	case ESCMatchPhase::Entrance:
+		DrawLetterbox(1.f);
+		DrawEntranceCard(Mode);
+		break;
+
+	case ESCMatchPhase::Replay:
+		DrawLetterbox(1.f);
+		DrawReplayTag(Mode);
+		break;
+
+	case ESCMatchPhase::Result:
+		DrawLetterbox(0.6f);
+		DrawResult(Mode);
+		break;
+
+	case ESCMatchPhase::PitStop:
+		DrawPitStop(Mode);
+		break;
+
+	case ESCMatchPhase::SeriesOver:
+		DrawLetterbox(0.6f);
+		DrawSeriesBoard(Mode);
+		break;
+
+	default:
+		// Countdown, fight, the knockout and training: the fight HUD.
+		DrawBotPanel(Mine, 24.f, 24.f, false);
+		DrawBotPanel(Theirs, Canvas->ClipX - 24.f, 24.f, true);
+		DrawClockAndBanner();
+		DrawSeriesStrip(Mode);
+		if (Phase == ESCMatchPhase::Countdown)
+		{
+			DrawCountdown(Mode);
+		}
+		if (Phase == ESCMatchPhase::Fight || Phase == ESCMatchPhase::Training)
+		{
+			DrawLockOnMarker(Mine);
+			DrawAssistLog(Mine);
+		}
+		if (Mode && Mode->IsTrainingOverlayOn())
+		{
+			DrawTrainingOverlay(Mine);
+		}
+		else if (Mode && Mode->bTrainingMode)
+		{
+			float Y = Canvas->ClipY - 40.f;
+			Line(TEXT("F1 / View: training overlay"), 24.f, Y, Dim);
+		}
+		break;
 	}
-	else if (Mode && Mode->bTrainingMode)
-	{
-		float Y = Canvas->ClipY - 40.f;
-		Line(TEXT("F1 / View: training overlay"), 24.f, Y, Dim);
-	}
+	DrawPrompt(Mode);
 }
 
 void ASCArenaHUD::DrawPanel(float X, float Y, float W, float H)
@@ -316,6 +358,351 @@ void ASCArenaHUD::DrawTrainingOverlay(const ASCBotPawn* Bot)
 	Y += 6.f;
 	Line(TEXT("F1 overlay   F2 dummy   F3 reset   F4 weapon   F5 moveset"), X, Y, Cyan, false, 0.85f);
 	Line(TEXT("LMB light  RMB heavy  Q special  Shift block  Space dash  F overcharge  Tab lock-on"), X, Y, Dim, false, 0.85f);
+}
+
+// Broadcast package -------------------------------------------------------------
+
+namespace SCArenaStyle
+{
+	const FLinearColor Gold(1.f, 0.78f, 0.25f);
+	const FLinearColor Black(0.f, 0.f, 0.f, 1.f);
+
+	FString SlotLabel(ESCPartSlot Slot)
+	{
+		return StaticEnum<ESCPartSlot>()->GetDisplayNameTextByValue(static_cast<int64>(Slot)).ToString();
+	}
+
+	FString CategoryLabel(int32 Category)
+	{
+		switch (static_cast<ESCJudgeCategory>(Category))
+		{
+		case ESCJudgeCategory::Damage: return TEXT("Damage");
+		case ESCJudgeCategory::Aggression: return TEXT("Aggression");
+		default: return TEXT("Control");
+		}
+	}
+}
+
+void ASCArenaHUD::Centered(const FString& Text, float Y, const FLinearColor& Color, float Scale, bool bLarge)
+{
+	UFont* Font = bLarge ? GEngine->GetLargeFont() : GEngine->GetSmallFont();
+	float W = 0.f, H = 0.f;
+	GetTextSize(Text, W, H, Font, Scale);
+	DrawText(Text, Color, (Canvas->ClipX - W) * 0.5f, Y, Font, Scale);
+}
+
+void ASCArenaHUD::DrawLetterbox(float Amount)
+{
+	const float Bar = Canvas->ClipY * 0.1f * Amount;
+	DrawRect(Black, 0.f, 0.f, Canvas->ClipX, Bar);
+	DrawRect(Black, 0.f, Canvas->ClipY - Bar, Canvas->ClipX, Bar);
+}
+
+void ASCArenaHUD::DrawSeriesStrip(const ASCArenaGameMode* Mode)
+{
+	const FSCSeries* Series = Mode ? Mode->GetSeries() : nullptr;
+	const FSCVenue* Venue = Mode ? Mode->GetVenue() : nullptr;
+	if (!Series || !Venue)
+	{
+		return;
+	}
+	const FString Text = FString::Printf(TEXT("%s  -  %s  -  MATCH %d OF %d%s"), *Venue->Name.ToString().ToUpper(), *Series->Title.ToString(),
+		Mode->GetMatchIndex() + 1, Series->Opponents.Num(), Mode->IsStorySeries() ? TEXT("") : TEXT("  (EXHIBITION)"));
+	Centered(Text, 78.f, Dim, 0.9f, false);
+}
+
+void ASCArenaHUD::DrawEntranceCard(const ASCArenaGameMode* Mode)
+{
+	const bool bPlayer = Mode->GetEntranceSubject() == 0;
+	const ASCBotPawn* Bot = bPlayer ? Mode->GetPlayerBot() : Mode->GetOpponentBot();
+	const FSCOpponent* Foe = Mode->GetCurrentOpponent();
+	const FSCTeam* Team = bPlayer ? Mode->FindTeam(TEXT("Hornets")) : (Foe ? Mode->FindTeam(Foe->Team) : nullptr);
+	if (!Bot)
+	{
+		return;
+	}
+	const FLinearColor Accent = bPlayer ? Cyan : Magenta;
+	const float X = bPlayer ? 60.f : Canvas->ClipX - 60.f;
+	const float Top = Canvas->ClipY * 0.58f;
+	const float Width = 560.f;
+	const float Left = bPlayer ? X : X - Width;
+
+	// Slides in over the first half second.
+	const float Slide = FMath::Clamp(Mode->GetPhaseTime() / 0.5f, 0.f, 1.f);
+	const float Ease = 1.f - FMath::Square(1.f - Slide);
+	const float Offset = (1.f - Ease) * (bPlayer ? -Width : Width);
+	DrawRect(Panel, Left + Offset - 16.f, Top - 12.f, Width + 32.f, 190.f);
+	DrawRect(Accent, Left + Offset - 16.f, Top - 12.f, 6.f, 190.f);
+
+	float Y = Top;
+	const float TextX = (bPlayer ? Left + 8.f : X - 8.f) + Offset;
+	Line(bPlayer ? TEXT("IN THIS CORNER") : TEXT("AND THEIR OPPONENT"), TextX, Y, Dim, !bPlayer, 0.9f);
+	Line(Bot->GetDisplayName().ToString().ToUpper(), TextX, Y, Accent, !bPlayer, 2.2f);
+	if (Team)
+	{
+		Line(Team->Name.ToString(), TextX, Y, Steel, !bPlayer, 1.1f);
+	}
+	if (Foe && !bPlayer)
+	{
+		Line(FString::Printf(TEXT("Pilot: %s"), *Foe->Pilot.ToString()), TextX, Y, Steel, true);
+		if (!Foe->EntranceLine.IsEmpty())
+		{
+			Line(FString::Printf(TEXT("\"%s\""), *Foe->EntranceLine.ToString()), TextX, Y, Gold, true, 0.95f);
+		}
+		if (Foe->bChampion)
+		{
+			Line(TEXT("CHAMPION"), TextX, Y, Critical, true, 1.1f);
+		}
+	}
+	else if (Team && !Team->Motto.IsEmpty())
+	{
+		Line(FString::Printf(TEXT("\"%s\""), *Team->Motto.ToString()), TextX, Y, Gold, false, 0.95f);
+	}
+
+	if (const FSCVenue* Venue = Mode->GetVenue())
+	{
+		Centered(Venue->Name.ToString().ToUpper(), Canvas->ClipY * 0.1f + 14.f, Steel, 1.3f);
+		if (const FSCSeries* Series = Mode->GetSeries())
+		{
+			Centered(FString::Printf(TEXT("%s  -  match %d of %d"), *Series->Title.ToString(), Mode->GetMatchIndex() + 1, Series->Opponents.Num()),
+				Canvas->ClipY * 0.1f + 52.f, Dim, 1.f, false);
+		}
+	}
+}
+
+void ASCArenaHUD::DrawCountdown(const ASCArenaGameMode* Mode)
+{
+	const int32 Count = Mode->GetCountdown();
+	if (Count <= 0)
+	{
+		return;
+	}
+	// Each number pops in large and settles.
+	const float Into = FMath::Frac(Mode->GetPhaseTime());
+	const float Scale = FMath::Lerp(6.f, 4.f, FMath::Clamp(Into * 4.f, 0.f, 1.f));
+	Centered(FString::FromInt(Count), Canvas->ClipY * 0.32f, Count == 1 ? Critical : Gold, Scale);
+}
+
+void ASCArenaHUD::DrawReplayTag(const ASCArenaGameMode* Mode)
+{
+	const float Bar = Canvas->ClipY * 0.1f;
+	// Blinking REC-style tag and a scrub bar along the bottom letterbox.
+	if (FMath::Frac(GetWorld()->GetRealTimeSeconds()) < 0.65f)
+	{
+		DrawRect(Critical, 40.f, Bar * 0.5f - 6.f, 12.f, 12.f);
+	}
+	DrawText(TEXT("REPLAY"), Steel, 62.f, Bar * 0.5f - 12.f, GEngine->GetLargeFont(), 1.f);
+	const float W = Canvas->ClipX - 80.f;
+	DrawRect(BarBack, 40.f, Canvas->ClipY - Bar * 0.5f, W, 4.f);
+	DrawRect(Cyan, 40.f, Canvas->ClipY - Bar * 0.5f, W * Mode->GetReplayProgress(), 4.f);
+	if (!Mode->GetResultHow().IsEmpty())
+	{
+		Centered(Mode->GetResultHow().ToString(), Bar * 0.5f - 12.f, Gold, 1.f);
+	}
+}
+
+void ASCArenaHUD::DrawResult(const ASCArenaGameMode* Mode)
+{
+	const ASCBotPawn* Mine = Mode->GetPlayerBot();
+	const ASCBotPawn* Theirs = Mode->GetOpponentBot();
+	float Y = Canvas->ClipY * 0.14f;
+	Centered(Mode->GetResultHow().ToString().ToUpper(), Y, Gold, 1.4f);
+	Y += 44.f;
+	if (Mode->WasDraw())
+	{
+		Centered(TEXT("DRAW"), Y, Steel, 3.f);
+	}
+	else
+	{
+		const ASCBotPawn* Winner = Mode->DidPlayerWin() ? Mine : Theirs;
+		Centered(FString::Printf(TEXT("%s WINS"), Winner ? *Winner->GetDisplayName().ToString().ToUpper() : TEXT("")), Y, Mode->DidPlayerWin() ? Cyan : Magenta, 3.f);
+	}
+	Y += 90.f;
+	if (Mode->HasDecision())
+	{
+		DrawScorecards(Mode, Y);
+	}
+	else if (Mine)
+	{
+		Centered(FString::Printf(TEXT("Your bot: %d%% intact"), FMath::RoundToInt(Mine->GetDamage().TotalFraction() * 100.f)), Y, Steel, 1.f, false);
+	}
+}
+
+void ASCArenaHUD::DrawScorecards(const ASCArenaGameMode* Mode, float Top)
+{
+	const FSCJudgesDecision& Decision = Mode->GetDecision();
+	const float CardW = 300.f;
+	const float Gap = 24.f;
+	const float Left0 = (Canvas->ClipX - (CardW * 3.f + Gap * 2.f)) * 0.5f;
+	const int32 Categories = static_cast<int32>(ESCJudgeCategory::Count);
+
+	for (int32 c = 0; c < 3; ++c)
+	{
+		const FSCJudgeCard& Card = Decision.Cards[c];
+		// Cards turn over one at a time.
+		const float Reveal = Mode->GetPhaseTime() - 0.4f * c;
+		if (Reveal < 0.f)
+		{
+			continue;
+		}
+		const float X = Left0 + c * (CardW + Gap);
+		DrawPanel(X, Top, CardW, 200.f);
+		const FLinearColor Edge = Card.Winner == 0 ? Cyan : (Card.Winner == 1 ? Magenta : Steel);
+		DrawRect(Edge, X, Top, CardW, 4.f);
+		float Y = Top + 10.f;
+		Line(Card.Judge.ToString(), X + 12.f, Y, Steel, false, 1.f);
+		Y += 4.f;
+		for (int32 k = 0; k < Categories; ++k)
+		{
+			float RowY = Y;
+			Line(FString::Printf(TEXT("%s  x%d"), *CategoryLabel(k), Card.Weights[k]), X + 12.f, RowY, Dim, false, 0.9f);
+			RowY = Y;
+			Line(FString::Printf(TEXT("%d - %d"), Card.Points[0][k], Card.Points[1][k]), X + CardW - 12.f, RowY, Steel, true, 0.9f);
+			Y += LineHeight;
+		}
+		Y += 8.f;
+		float TotalY = Y;
+		Line(TEXT("TOTAL"), X + 12.f, TotalY, Steel, false, 1.1f);
+		TotalY = Y;
+		Line(FString::Printf(TEXT("%d - %d"), Card.Total[0], Card.Total[1]), X + CardW - 12.f, TotalY, Edge, true, 1.1f);
+	}
+	if (Mode->GetPhaseTime() > 1.3f)
+	{
+		Centered(Decision.Describe().ToString().ToUpper(), Top + 220.f, Gold, 1.3f);
+	}
+}
+
+void ASCArenaHUD::DrawPitStop(const ASCArenaGameMode* Mode)
+{
+	const FSCPitStop& Pit = Mode->GetPitStop();
+	const TArray<FSCRepairTask>& Tasks = Pit.GetTasks();
+	const float W = 760.f;
+	const float Left = (Canvas->ClipX - W) * 0.5f;
+	const float Top = Canvas->ClipY * 0.12f;
+	const float Height = 150.f + FMath::Max(1, Tasks.Num()) * 34.f + 150.f;
+	DrawPanel(Left - 20.f, Top - 16.f, W + 40.f, Height);
+	DrawRect(Gold, Left - 20.f, Top - 16.f, W + 40.f, 4.f);
+
+	float Y = Top;
+	Line(TEXT("ARENA WORKSHOP"), Left, Y, Gold, false, 1.6f);
+	float ClockY = Top;
+	const float T = Pit.GetTimeLeft();
+	Line(FString::Printf(TEXT("%d:%02d"), FMath::FloorToInt(T / 60.f), FMath::FloorToInt(FMath::Fmod(T, 60.f))), Left + W, ClockY, T < 15.f ? Critical : Steel, true, 1.6f);
+	Line(TEXT("Whatever isn't fixed when the clock runs out goes into the next fight broken."), Left, Y, Dim, false, 0.9f);
+	Y += 10.f;
+
+	if (Tasks.Num() == 0)
+	{
+		Line(TEXT("No repairs needed."), Left, Y, Healthy, false, 1.1f);
+	}
+	for (int32 i = 0; i < Tasks.Num(); ++i)
+	{
+		const FSCRepairTask& Task = Tasks[i];
+		const bool bSelected = i == Mode->GetPitSelection();
+		if (bSelected)
+		{
+			DrawRect(FLinearColor(0.25f, 0.88f, 1.f, 0.12f), Left - 8.f, Y - 4.f, W + 16.f, 30.f);
+		}
+		const bool bHeavy = Task.Depth == ESCRepairDepth::Heavy;
+		FString State;
+		FLinearColor Color = Steel;
+		if (Task.bDone)
+		{
+			State = TEXT("DONE");
+			Color = Healthy;
+		}
+		else if (Pit.GetWorkingTask() == i)
+		{
+			State = FString::Printf(TEXT("working %d%%"), FMath::RoundToInt(Pit.GetWorkProgress() * 100.f));
+			Color = Gold;
+		}
+		else if (bHeavy && !Task.bDiagnosed)
+		{
+			State = TEXT("needs diagnosis");
+			Color = Critical;
+		}
+		else
+		{
+			State = FString::Printf(TEXT("%.0fs"), Task.WorkSeconds);
+		}
+		float RowY = Y;
+		Line(FString::Printf(TEXT("%s%s  -  %s"), bSelected ? TEXT("> ") : TEXT("  "), *SlotLabel(Task.Slot), bHeavy ? TEXT("HEAVY (disabled)") : TEXT("light")),
+			Left, RowY, bHeavy ? Hurt : Steel, false, 1.1f);
+		RowY = Y;
+		Line(State, Left + W, RowY, Color, true, 1.1f);
+		if (Pit.GetWorkingTask() == i)
+		{
+			DrawRect(BarBack, Left + 20.f, Y + 24.f, W - 20.f, 3.f);
+			DrawRect(Gold, Left + 20.f, Y + 24.f, (W - 20.f) * Pit.GetWorkProgress(), 3.f);
+		}
+		Y += 34.f;
+	}
+
+	// The diagnosis for the selected heavy job.
+	Y += 8.f;
+	if (Tasks.IsValidIndex(Mode->GetPitSelection()))
+	{
+		const FSCRepairTask& Task = Tasks[Mode->GetPitSelection()];
+		if (Task.Depth == ESCRepairDepth::Heavy && !Task.bDiagnosed && !Task.bDone)
+		{
+			Line(FString::Printf(TEXT("SYMPTOM: %s"), *Task.Fault.Symptom.ToString()), Left, Y, Steel, false, 1.f);
+			const TCHAR* Buttons[3] = { TEXT("LIGHT"), TEXT("HEAVY"), TEXT("SPECIAL") };
+			for (int32 f = 0; f < Task.Fault.Fixes.Num() && f < 3; ++f)
+			{
+				const bool bWrong = Task.WrongTries.Contains(f);
+				Line(FString::Printf(TEXT("  [%s]  %s%s"), Buttons[f], *Task.Fault.Fixes[f].ToString(), bWrong ? TEXT("   X") : TEXT("")),
+					Left, Y, bWrong ? Dim : Cyan, false, 0.95f);
+			}
+		}
+	}
+	if (!Mode->GetPitMessage().IsEmpty())
+	{
+		Y += 8.f;
+		Line(Mode->GetPitMessage().ToString(), Left, Y, Mode->WasPitMessageGood() ? Healthy : Critical, false, 0.95f);
+	}
+}
+
+void ASCArenaHUD::DrawSeriesBoard(const ASCArenaGameMode* Mode)
+{
+	float Y = Canvas->ClipY * 0.16f;
+	const FSCSeries* Series = Mode->GetSeries();
+	Centered(Mode->IsSeriesComplete() ? TEXT("SERIES COMPLETE") : TEXT("SERIES OVER"), Y, Mode->IsSeriesComplete() ? Gold : Steel, 2.4f);
+	Y += 70.f;
+	if (Series)
+	{
+		Centered(Series->Title.ToString(), Y, Steel, 1.2f);
+		Y += 40.f;
+	}
+	for (const FSCMatchRecord& Record : Mode->GetRecords())
+	{
+		FString Name = Record.Opponent.ToString();
+		if (const FSCOpponent* Foe = Mode->FindOpponent(Record.Opponent))
+		{
+			Name = Foe->BotName.ToString();
+		}
+		const FString Result = !Record.bPlayed ? TEXT("-") : (Record.bWon ? TEXT("WON") : TEXT("LOST"));
+		Centered(FString::Printf(TEXT("%s   %s   %s"), *Name, *Result, *Record.How.ToString()), Y,
+			!Record.bPlayed ? Dim : (Record.bWon ? Healthy : Critical), 1.f, false);
+		Y += LineHeight * 1.3f;
+	}
+	if (!Mode->IsStorySeries())
+	{
+		Y += 10.f;
+		Centered(TEXT("Exhibition: the story moves on when this venue's match comes up."), Y, Dim, 0.9f, false);
+	}
+}
+
+void ASCArenaHUD::DrawPrompt(const ASCArenaGameMode* Mode)
+{
+	if (!Mode)
+	{
+		return;
+	}
+	const FText Prompt = Mode->GetPrompt();
+	if (!Prompt.IsEmpty())
+	{
+		Centered(Prompt.ToString(), Canvas->ClipY - 36.f, Steel, 0.95f, false);
+	}
 }
 
 #undef LOCTEXT_NAMESPACE

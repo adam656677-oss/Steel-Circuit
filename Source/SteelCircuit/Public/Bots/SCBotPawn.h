@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Arena/SCReplay.h"
 #include "Bots/SCBotTypes.h"
 #include "Coding/SCAssistRuntime.h"
 #include "Combat/SCCombatState.h"
@@ -41,6 +42,7 @@ struct FSCHitLog
 };
 
 DECLARE_MULTICAST_DELEGATE_TwoParams(FSCBotKnockedOut, class ASCBotPawn* /*Bot*/, bool /*bRingOut*/);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FSCBotDamageDealt, class ASCBotPawn* /*Attacker*/, float /*Damage*/);
 
 /**
  * A fighting bot. Built at runtime from a workshop bot (parts, paint, wiring, assist code),
@@ -80,6 +82,29 @@ public:
 	/** Full repair and a fresh state at a spawn point. */
 	void ResetForRound(const FVector& Location, const FRotator& Rotation);
 
+	/** Carries damage over from the last match of a series (after the pit stop). Call after ResetForRound. */
+	void RestoreDamage(const FSCDamageModel& InDamage);
+
+	/** Weapon damage multiplier for bots running parts nobody else can get. Applies at the next SetupBot. */
+	void SetDamageBoost(float InBoost) { DamageBoost = FMath::Max(0.1f, InBoost); }
+
+	/** While locked the bot ignores its controller: entrances, countdowns, the pit stop. */
+	void SetInputLocked(bool bLocked);
+	bool IsInputLocked() const { return bInputLocked; }
+
+	// Arena hazards ------------------------------------------------------------
+
+	/** A hazard hit: damage to the zone (armor applies), a shove in cm/s, and stun frames. Returns damage dealt. */
+	float ApplyHazardHit(float InDamage, ESCHitZone Zone, const FVector& Shove, int32 StunFrames);
+
+	// Replays ------------------------------------------------------------------
+
+	FSCBotPose CapturePose() const;
+	/** In replay mode the bot stops simulating and shows recorded poses. */
+	void SetReplayMode(bool bOn);
+	void ApplyPose(const FSCBotPose& Pose);
+	bool IsInReplayMode() const { return bReplayMode; }
+
 	// Control: the player and the AI both drive the bot through these -------
 
 	/** World-space move direction; length up to 1. */
@@ -115,6 +140,9 @@ public:
 	const TArray<FString>& GetAssistLog() const { return AssistLog; }
 
 	FSCBotKnockedOut OnKnockedOut;
+
+	/** This bot's attack connected (hit or blocked): the judges count it. */
+	FSCBotDamageDealt OnDamageDealt;
 
 	/** Training dummy: parts refill when the bot would be knocked out. */
 	bool bInfiniteHealth = false;
@@ -209,19 +237,22 @@ private:
 	void OnMove(const FInputActionValue& Value);
 	void OnMoveDone(const FInputActionValue& Value);
 	void OnLook(const FInputActionValue& Value);
-	void OnLight() { PressAttack(ESCAttackButton::Light); }
-	void OnHeavy() { PressAttack(ESCAttackButton::Heavy); }
-	void OnSpecial() { PressAttack(ESCAttackButton::Special); }
+	void OnLight();
+	void OnHeavy();
+	void OnSpecial();
 	void OnOvercharge() { PressAttack(ESCAttackButton::Overcharge); }
 	void OnBlockStart() { SetBlock(true); }
 	void OnBlockEnd() { SetBlock(false); }
-	void OnDash() { PressDash(); }
+	void OnDash();
 	void OnLockOn() { ToggleLockOn(); }
 	void OnTrainingOverlay();
 	void OnTrainingDummy();
 	void OnTrainingReset();
 	void OnTrainingWeapon();
 	void OnTrainingMoveset();
+	void OnBroadcastCamera();
+	/** Passes a press to the match (menus, skipping the entrance). True if the match used it. */
+	bool RouteToMatch(uint8 Input);
 
 	// Data
 	FSCWorkshopBot Bot;
@@ -232,6 +263,11 @@ private:
 	FSCDamageModel Damage;
 	FSCAssistRuntime Assist;
 	bool bFullMoveset = true;
+	float DamageBoost = 1.f;
+	bool bInputLocked = false;
+	bool bReplayMode = false;
+	/** Menu stick: true while pushed past the threshold, so one push moves one line. */
+	int32 MenuStick = 0;
 
 	TWeakObjectPtr<ASCBotPawn> Opponent;
 	TWeakObjectPtr<ASCBotPawn> HeldBy;

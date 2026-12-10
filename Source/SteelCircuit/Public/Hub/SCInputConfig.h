@@ -63,6 +63,10 @@ public:
 	UPROPERTY()
 	TObjectPtr<UInputAction> LockOn;
 
+	/** Switches the fight to the broadcast camera and back (GDD section 12). */
+	UPROPERTY()
+	TObjectPtr<UInputAction> BroadcastCamera;
+
 	// Training Mode (GDD section 11)
 
 	UPROPERTY()
