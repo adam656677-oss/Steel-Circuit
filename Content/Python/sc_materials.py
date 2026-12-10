@@ -25,7 +25,17 @@ PALETTE = {
     "MI_NeonCyan": ((0.02, 0.02, 0.02), 0.0, 0.3, (0.25, 0.88, 1.0), 40.0),
     "MI_NeonMagenta": ((0.02, 0.02, 0.02), 0.0, 0.3, (1.0, 0.25, 0.7), 40.0),
     "MI_WarmPanel": ((0.9, 0.85, 0.75), 0.0, 0.5, (1.0, 0.85, 0.65), 12.0),
+    # Warehouse (Phase 2)
+    "MI_ArenaSteel": ((0.16, 0.17, 0.18), 1.0, 0.45, (0, 0, 0), 0.0),
+    "MI_RustedSteel": ((0.30, 0.15, 0.07), 0.6, 0.75, (0, 0, 0), 0.0),
+    "MI_HazardYellow": ((0.85, 0.65, 0.04), 0.0, 0.55, (0, 0, 0), 0.0),
+    "MI_PitBlack": ((0.015, 0.015, 0.017), 0.0, 0.95, (0, 0, 0), 0.0),
+    "MI_CrateWood": ((0.36, 0.25, 0.14), 0.0, 0.8, (0, 0, 0), 0.0),
+    "MI_SodiumGlow": ((0.05, 0.03, 0.01), 0.0, 0.4, (1.0, 0.55, 0.2), 30.0),
+    "MI_WindowNight": ((0.02, 0.03, 0.05), 0.0, 0.1, (0.12, 0.18, 0.35), 2.0),
 }
+
+SMOKE = "M_SC_Smoke"
 
 
 def _scalar(material, name, default, x, y):
@@ -42,10 +52,20 @@ def _vector(material, name, default, x, y):
     return node
 
 
+def _allow_instancing(material):
+    """Bot sparks, flame and smoke are instanced spheres: the material must be compiled for that."""
+    if not material.get_editor_property("used_with_instanced_static_meshes"):
+        material.set_editor_property("used_with_instanced_static_meshes", True)
+        mel.recompile_material(material)
+        save_asset(material)
+
+
 def build_master():
     path = f"{FOLDER}/{MASTER}"
     if unreal.EditorAssetLibrary.does_asset_exist(path):
-        return unreal.load_asset(path)
+        material = unreal.load_asset(path)
+        _allow_instancing(material)
+        return material
 
     material = get_or_create_asset(MASTER, FOLDER, unreal.Material, unreal.MaterialFactoryNew())
     base = _vector(material, "BaseColor", (0.5, 0.5, 0.5), -700, -300)
@@ -62,6 +82,29 @@ def build_master():
     mel.connect_material_expressions(strength, "", multiply, "B")
     mel.connect_material_property(multiply, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 
+    material.set_editor_property("used_with_instanced_static_meshes", True)
+    mel.recompile_material(material)
+    save_asset(material)
+    return material
+
+
+def build_smoke():
+    """Translucent lit smoke for damaged bots: grey, half see-through, catches the arena lights."""
+    path = f"{FOLDER}/{SMOKE}"
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        material = unreal.load_asset(path)
+        _allow_instancing(material)
+        return material
+
+    material = get_or_create_asset(SMOKE, FOLDER, unreal.Material, unreal.MaterialFactoryNew())
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    material.set_editor_property("used_with_instanced_static_meshes", True)
+    base = _vector(material, "BaseColor", (0.08, 0.08, 0.085), -600, -200)
+    opacity = _scalar(material, "Opacity", 0.55, -600, 0)
+    roughness = _scalar(material, "Roughness", 1.0, -600, 120)
+    mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(opacity, "", unreal.MaterialProperty.MP_OPACITY)
+    mel.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.recompile_material(material)
     save_asset(material)
     return material
@@ -69,6 +112,7 @@ def build_master():
 
 def run():
     master = build_master()
+    build_smoke()
     instances = {}
     for name, (base, metallic, roughness, emissive, strength) in PALETTE.items():
         mi = get_or_create_asset(name, FOLDER, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())

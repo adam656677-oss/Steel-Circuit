@@ -1,5 +1,6 @@
 #include "Hub/SCPlayerController.h"
 
+#include "Bots/SCBotPawn.h"
 #include "Campaign/SCCampaignSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -33,7 +34,9 @@ void ASCPlayerController::BeginPlay()
 
 	if (UEnhancedInputLocalPlayerSubsystem* Input = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
 	{
-		Input->AddMappingContext(GetInputConfig()->OnFootContext, 0);
+		// A bot pawn may already be possessed (arena levels): it uses the driving layout instead.
+		USCInputConfig* Config = GetInputConfig();
+		Input->AddMappingContext(Cast<ASCBotPawn>(GetPawn()) ? Config->BotContext : Config->OnFootContext, 0);
 	}
 	SetInputMode(FInputModeGameOnly());
 	bShowMouseCursor = false;

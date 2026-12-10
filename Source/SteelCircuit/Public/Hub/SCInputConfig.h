@@ -20,6 +20,11 @@ public:
 	/** Creates every action and the mapping context. */
 	void Build();
 
+private:
+	void BuildBot();
+
+public:
+
 	UPROPERTY()
 	TObjectPtr<UInputAction> Move;
 
@@ -34,4 +39,47 @@ public:
 
 	UPROPERTY()
 	TObjectPtr<UInputMappingContext> OnFootContext;
+
+	// Driving a bot (arena). Move and Look are shared with on foot.
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> LightAttack;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> HeavyAttack;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> SpecialAttack;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> Block;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> Dash;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> Overcharge;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> LockOn;
+
+	// Training Mode (GDD section 11)
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> TrainingOverlay;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> TrainingDummy;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> TrainingReset;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> TrainingWeapon;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> TrainingMoveset;
+
+	UPROPERTY()
+	TObjectPtr<UInputMappingContext> BotContext;
 };

@@ -29,7 +29,7 @@ You need Unreal Engine 5.8, Visual Studio 2022 with the **Game development with 
    import sc_build_all; sc_build_all.run()
    ```
 
-4. Wait for `[SteelCircuit] Done.` in the log. It builds the story data, the bot parts, the materials and the Garage level, and saves them all. Any line marked `[SteelCircuit]` in yellow is a warning; copy it into the chat if you see one.
+4. Wait for `[SteelCircuit] Done.` in the log. It builds the story data, the bot parts, the materials, the Warehouse arena and the Garage level, and saves them all. Any line marked `[SteelCircuit]` in yellow is a warning; copy it into the chat if you see one.
 
 Run it again after every update. It rebuilds everything in place.
 
@@ -56,6 +56,34 @@ Walk up to a bench until the prompt appears, then press E. The bench screen open
 | Coding | Click a palette block to add it under the selected block. Delete removes. **Edit code** to type, then **Apply** | A adds or selects, X deletes, Y runs the test |
 
 While typing in the code view, Esc cancels the edit instead of leaving the bench.
+
+### In the arena
+
+The Garage's driveway door leads to the Warehouse. You can also open `/Game/Maps/Warehouse` in the Content Browser and press Play there. You drive the bot from the active story beat (Adam's at night, Andrew's by day); if it has no chassis yet you get a practice bot.
+
+| Action | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Drive | W A S D (camera-relative) | Left stick |
+| Camera pitch (and turn, with lock-on off) | Mouse | Right stick |
+| Light attack (tap again on hit for a string) | Left mouse | X |
+| Heavy attack | Right mouse | Y |
+| Special | Q | B |
+| Block (press just before a hit to parry) | Left Shift | LB |
+| Dash | Space | A |
+| Overcharge (when the bar is full) | F | RT |
+| Lock-on on/off | Tab | Click right stick |
+
+Training Mode keys:
+
+| Key | Gamepad | Does |
+|---|---|---|
+| F1 | View | Show or hide the training overlay |
+| F2 | D-pad up | Dummy: stand, block, attack, random, CPU |
+| F3 | D-pad down | Reset both bots |
+| F4 | D-pad right | Practice weapon: each of the six, then your own |
+| F5 | D-pad left | School League or full moveset |
+
+To leave the arena, stop playing (Esc in the editor).
 
 ## Screenshots
 
