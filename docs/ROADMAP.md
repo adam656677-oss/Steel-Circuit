@@ -22,7 +22,7 @@ Sizes are rough. A phase is one or more pull requests.
 4. The driveway looking back into the garage from the street.
 5. The Session Frontend automation tab showing the SteelCircuit tests.
 
-## Phase 1: the three benches (this pull request)
+## Phase 1: the three benches (previous pull request)
 
 - Build screen: pick a slot, then a part; live stat readout against the weight-class limit, amber deltas previewing each part before you fit it, warnings. Modular kit for School League; freeform cosmetic shaping (paint, trim, per-part scale on a hidden skeleton, never read by stats) for Neon League.
 - Wiring canvas: click a terminal, then another, to run a wire; live readings on every card, blocking diagnostics, "Battle ready" when nothing is red. Radial snap-to-terminal on gamepad, undo, and day-track hints that point at the next wire.
@@ -42,14 +42,26 @@ Sizes are rough. A phase is one or more pull requests.
 6. Any one bench driven with the gamepad (a photo of the screen is fine).
 7. The Session Frontend automation tab with the SteelCircuit tests.
 
-## Phase 2: bots that fight
+## Phase 2: bots that fight (this pull request)
 
-- Bot pawn assembled from the loadout, with physics driving that feels like a modern action game (GDD 11).
-- All six weapon archetypes with distinct movesets: Spinner, Hammer, Flipper, Clamp, Flame, Saw.
-- Per-part damage, sparks and smoke at the failed system; weapon heat and Overcharge driven by the circuit results.
-- The Warehouse: practice against AI and Training Mode (frame data, input display, dummy settings).
+- **Combat core**, frame-stepped at 60 per second and fully unit-tested: each of the six weapon archetypes has its own moveset (light string, heavy, special, Overcharge) with real frame data (startup, active, recovery, hit and block stun). Strings chain only when the hit connects; presses buffer for 8 frames.
+- **Block and parry by armor** (GDD 11): heavy armor halves chip damage but blocks 5 frames slower and parries in a 4-frame window; light armor blocks fast and parries in 8. Mashing block does not parry. Grabs and Overcharge finishers are unblockable; the hammer's overhead soaks hits.
+- **Heat and Overcharge from the wiring**: good fusing sheds weapon heat faster and holds Overcharge longer; a tight fuse or an unfinished board can backfire into the power core. Overheat trips the breaker for 2 seconds.
+- **Per-part damage**: hits land on the front, side, rear or top and split across the parts exposed there. A dead weapon goes offline, dead locomotion crawls, a dead controller turns off the assist code, a dead power core starves everything. Disabled parts scorch, smoke and spark.
+- **The bot**: assembled at runtime from your workshop bot, painted in your colours, drives arcade-style with lunges, dashes, knockback and launches, lock-on camera. Built from basic shapes until the art phase brings real meshes. Your assist code runs live: brace, auto-brake, vent, edge evade, spin-up.
+- **The Warehouse**: a raised 13 m steel ring in an abandoned warehouse, haze and rig lights. Falling off is a ring-out. The garage's driveway door now leads here.
+- **Training Mode**: frame data for the move in progress and the last hit, input display with frame gaps, dummy behaviour (stand, block, attack, random, CPU), practice any of the six weapons, School League or full moveset.
+- **AI opponent**: reacts to wind-ups with a human-like delay, blocks, punishes recovery, strings, Overcharges, keeps off the edge.
+- New parts: dustpan flipper, bench-vise clamp, weed-torch flamer (Neon League only), cut-off saw, steel diamond plate, servo walker legs.
+- 9 more automated tests (34 in all).
 
-**Checkpoint 2:** each weapon mid-attack; a bot with a disabled part smoking; Training Mode overlay.
+**Screenshot checkpoint 2** (walk out the garage's driveway door, or open `/Game/Maps/Warehouse` and press Play):
+1. The Warehouse from the start: both bots on the ring with the HUD.
+2. Each weapon mid-attack: press **F4** to switch the practice weapon, then attack. Six shots (spinner, hammer, flipper, clamp, flamer, saw); the hammer and flipper look best during the strike.
+3. A bot with a disabled part smoking: set the dummy to **Stand** (F2) and hit it until a part bar reads OUT.
+4. The Training Mode overlay after a few hits, with the frame data and input display filled in.
+5. The dummy on **CPU** (press F2 until it says CPU) fighting back.
+6. The Session Frontend automation tab with the SteelCircuit tests.
 
 ## Phase 3: arenas and matches
 
